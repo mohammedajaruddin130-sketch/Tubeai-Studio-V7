@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each user can only read/write their own data — this is Firebase's
+    // real security boundary (the client config values are not secret).
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+      match /generations/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // Subscription/billing status is written ONLY by trusted webhook
+      // handlers using the Firebase Admin SDK, which bypasses these rules
+      // entirely. Clients may read their own status but must never write
+      // it directly — that would let anyone grant themselves "Pro".
+      match /billing/{docId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+    }
+  }
+}
